@@ -2,7 +2,7 @@
 
 Omarchy Sound Recorder is a bar widget for recording, previewing, and exporting the audio played through the default PipeWire output.
 
-![Omarchy Sound Recorder](screenshot.png)
+![Omarchy Sound Recorder](preview.png)
 
 ## Features
 
