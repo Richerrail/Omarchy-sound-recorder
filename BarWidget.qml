@@ -72,9 +72,15 @@ BarWidget {
     wavPath = ""
     outputLevel = 0
     statusKey = "preparing"
-    preparationStage = "mkdir"
-    mkdirCacheProc.command = ["/usr/bin/bash", "-c", "set -e; d=\"$1\"; p=\"$d\"; while [ \"$p\" != / ]; do [ ! -L \"$p\" ] || exit 2; p=$(dirname \"$p\"); done; if [ -e \"$d\" ]; then [ -d \"$d\" ] || exit 2; else mkdir -p -- \"$d\"; fi; [ ! -L \"$d\" ] || exit 2; chmod 700 -- \"$d\"", "omarchy-sound-recorder", recordingDir]
-    mkdirCacheProc.running = true
+    preparationStage = "cleanup"
+    cleanupCacheProc.command = [
+      "/usr/bin/bash",
+      "-c",
+      "set -e; d=\"$1\"; [ -d \"$d\" ] || exit 0; [ ! -L \"$d\" ] || exit 2; find \"$d\" -mindepth 1 -maxdepth 1 -type f -name 'current-take.*.wav' -delete; find \"$d\" -mindepth 1 -maxdepth 1 -type l -name 'current-take.*.wav' -delete",
+      "omarchy-sound-recorder",
+      recordingDir
+    ]
+    cleanupCacheProc.running = true
   }
 
   function stopRecording() {
@@ -84,6 +90,18 @@ BarWidget {
     recordProc.signal(2)
     recordStopTermTimer.running = true
     recordStopKillTimer.running = true
+  }
+
+  function cleanupCache(stage) {
+    preparationStage = stage
+    cleanupCacheProc.command = [
+      "/usr/bin/bash",
+      "-c",
+      "set -e; d=\"$1\"; [ -d \"$d\" ] || exit 0; [ ! -L \"$d\" ] || exit 2; find \"$d\" -mindepth 1 -maxdepth 1 -type f -name 'current-take.*.wav' -delete; find \"$d\" -mindepth 1 -maxdepth 1 -type l -name 'current-take.*.wav' -delete",
+      "omarchy-sound-recorder",
+      recordingDir
+    ]
+    cleanupCacheProc.running = true
   }
 
   function startPlayback() {
@@ -421,6 +439,35 @@ BarWidget {
   }
 
   Process {
+    id: cleanupCacheProc
+    onExited: function(exitCode) {
+      if (root.preparationStage === "cleanup") {
+        if (exitCode !== 0) {
+          root.statusKey = "error"
+          root.uiError = "cacheError"
+          root.preparationStage = ""
+          return
+        }
+        root.preparationStage = "mkdir"
+        mkdirCacheProc.command = ["/usr/bin/bash", "-c", "set -e; d=\"$1\"; p=\"$d\"; while [ \"$p\" != / ]; do [ ! -L \"$p\" ] || exit 2; p=$(dirname \"$p\"); done; if [ -e \"$d\" ]; then [ -d \"$d\" ] || exit 2; else mkdir -p -- \"$d\"; fi; [ ! -L \"$d\" ] || exit 2; chmod 700 -- \"$d\"", "omarchy-sound-recorder", recordingDir]
+        mkdirCacheProc.running = true
+      } else if (root.preparationStage === "cleanupSave") {
+        root.saving = false
+        root.hasTake = false
+        root.wavPath = ""
+        root.statusKey = "saved"
+        root.uiError = ""
+        root.preparationStage = ""
+      } else if (root.preparationStage === "cleanupError") {
+        root.hasTake = false
+        root.wavPath = ""
+        root.statusKey = "error"
+        root.preparationStage = ""
+      }
+    }
+  }
+
+  Process {
     id: mkdirCacheProc
     onExited: function(exitCode) {
       if (root.preparationStage !== "mkdir") return
@@ -483,6 +530,7 @@ BarWidget {
       if (exitCode !== 0 || root.pendingSink === "") {
         root.statusKey = "error"
         root.uiError = "sinkError"
+        root.cleanupCache("cleanupError")
         return
       }
       recordProc.command = ["/usr/bin/parec", "--device", root.pendingSink + ".monitor", "--format=s16le", "--rate=48000", "--channels=2", "--file-format=wav", root.wavPath]
@@ -511,6 +559,7 @@ BarWidget {
           root.hasTake = false
           root.statusKey = "error"
           root.uiError = "recordingError"
+          root.cleanupCache("cleanupError")
         }
       }
     }
@@ -554,11 +603,10 @@ BarWidget {
   Process {
     id: encodeProc
     onExited: function(exitCode) {
-      root.saving = false
       if (exitCode === 0) {
-        root.statusKey = "saved"
-        root.uiError = ""
+        root.cleanupCache("cleanupSave")
       } else {
+        root.saving = false
         root.statusKey = "error"
         root.uiError = "saveError"
       }
