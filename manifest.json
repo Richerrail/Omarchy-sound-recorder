@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "omar0.sound-recorder",
+  "name": "Sound Recorder",
+  "version": "1.0.0",
+  "author": "Richerrail",
+  "description": "Record the default system audio output to MP3",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "Sound Recorder",
+    "description": "Record and save system audio as MP3",
+    "category": "Audio",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}
