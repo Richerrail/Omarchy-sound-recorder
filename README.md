@@ -60,13 +60,14 @@ Click the sound recorder icon in the bar to open the widget:
 4. **Save MP3** to export the recording.
 5. **Preferences** to change the export folder or MP3 bitrate.
 
-Temporary audio is stored at:
+Each capture uses a private, uniquely generated temporary WAV file under:
 
 ```text
-$XDG_CACHE_HOME/omarchy/sound-recorder/current-take.wav
+$XDG_CACHE_HOME/omarchy/sound-recorder/current-take.*.wav
 ```
 
-If `XDG_CACHE_HOME` is not set, Omarchy uses `~/.cache/omarchy/sound-recorder/current-take.wav`.
+If `XDG_CACHE_HOME` is not set, Omarchy uses `~/.cache/omarchy/sound-recorder/current-take.*.wav`.
+Recordings stop automatically after two hours to limit disk usage.
 
 ## Update
 

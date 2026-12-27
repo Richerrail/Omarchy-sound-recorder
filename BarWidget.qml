@@ -19,6 +19,7 @@ BarWidget {
   property bool playing: false
   property bool stoppingPlayback: false
   property bool saving: false
+  readonly property int maxRecordingSeconds: 7200
   property string statusKey: "ready"
   property string pendingSink: ""
   property string preparationStage: ""
@@ -33,7 +34,7 @@ BarWidget {
   readonly property string homeDir: Quickshell.env("HOME") || "/home"
   readonly property string cacheHome: Quickshell.env("XDG_CACHE_HOME") || (homeDir + "/.cache")
   readonly property string recordingDir: cacheHome + "/omarchy/sound-recorder"
-  readonly property string wavPath: recordingDir + "/current-take.wav"
+  property string wavPath: ""
   readonly property string defaultOutputDir: homeDir + "/Music/Recordings"
 
   PersistentProperties {
@@ -64,14 +65,15 @@ BarWidget {
   }
 
   function startRecording() {
-    if (recording || recordProc.running || mkdirCacheProc.running || chmodCacheProc.running || sinkProc.running) return
+    if (recording || recordProc.running || mkdirCacheProc.running || chmodCacheProc.running || mktempProc.running || sinkProc.running) return
     uiError = ""
     hasTake = false
     elapsedSeconds = 0
+    wavPath = ""
     outputLevel = 0
     statusKey = "preparing"
     preparationStage = "mkdir"
-    mkdirCacheProc.command = ["mkdir", "-p", "--", recordingDir]
+    mkdirCacheProc.command = ["/usr/bin/bash", "-c", "set -e; d=\"$1\"; p=\"$d\"; while [ \"$p\" != / ]; do [ ! -L \"$p\" ] || exit 2; p=$(dirname \"$p\"); done; if [ -e \"$d\" ]; then [ -d \"$d\" ] || exit 2; else mkdir -p -- \"$d\"; fi; [ ! -L \"$d\" ] || exit 2; chmod 700 -- \"$d\"", "omarchy-sound-recorder", recordingDir]
     mkdirCacheProc.running = true
   }
 
@@ -80,6 +82,8 @@ BarWidget {
     stoppingRecording = true
     statusKey = "stopping"
     recordProc.signal(2)
+    recordStopTermTimer.running = true
+    recordStopKillTimer.running = true
   }
 
   function startPlayback() {
@@ -148,7 +152,25 @@ BarWidget {
     interval: 1000
     repeat: true
     running: root.recording
-    onTriggered: root.elapsedSeconds++
+    onTriggered: {
+      root.elapsedSeconds++
+      if (root.elapsedSeconds >= root.maxRecordingSeconds)
+        root.stopRecording()
+    }
+  }
+
+  Timer {
+    id: recordStopTermTimer
+    interval: 5000
+    repeat: false
+    onTriggered: if (root.recordProc.running) root.recordProc.signal(15)
+  }
+
+  Timer {
+    id: recordStopKillTimer
+    interval: 10000
+    repeat: false
+    onTriggered: if (root.recordProc.running) root.recordProc.signal(9)
   }
 
   WidgetButton {
@@ -424,6 +446,27 @@ BarWidget {
         root.preparationStage = ""
         return
       }
+      root.preparationStage = "mktemp"
+      mktempProc.command = ["/usr/bin/mktemp", "--tmpdir=" + root.recordingDir, "current-take.XXXXXX.wav"]
+      mktempProc.running = true
+    }
+  }
+
+  Process {
+    id: mktempProc
+    stdout: SplitParser {
+      onRead: function(line) {
+        root.wavPath = String(line).trim()
+      }
+    }
+    onExited: function(exitCode) {
+      if (root.preparationStage !== "mktemp") return
+      if (exitCode !== 0 || root.wavPath === "") {
+        root.statusKey = "error"
+        root.uiError = "cacheError"
+        root.preparationStage = ""
+        return
+      }
       root.preparationStage = "sink"
       root.pendingSink = ""
       sinkProc.command = ["pactl", "get-default-sink"]
@@ -453,6 +496,8 @@ BarWidget {
   Process {
     id: recordProc
     onExited: function(exitCode) {
+      recordStopTermTimer.running = false
+      recordStopKillTimer.running = false
       var stoppedByUser = root.stoppingRecording
       root.recording = false
       root.stoppingRecording = false
