@@ -6,7 +6,7 @@ Click the bar icon to open Record, Stop, Play, Save MP3 and Preferences. The out
 
 Dependencies: `parec`, `pactl`, `ffmpeg` with `libmp3lame`, and `mpv` for playback.
 
-Git clone the directory to .config/omarchy/plugins
+Install: cd ~./.config/omarchy/plugins && git clone 
 
 Change the "Default id" by your own, exemple: id= peter123--­> peter123.sound-recorder in the manisfest.json and in the command to enable:
 
