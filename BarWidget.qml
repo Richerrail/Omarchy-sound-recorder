@@ -28,6 +28,7 @@ BarWidget {
   property real outputLevel: 0
   property int elapsedSeconds: 0
 
+  readonly property bool verticalLayout: root.vertical
   readonly property var outputSink: Pipewire.defaultAudioSink
   readonly property string homeDir: Quickshell.env("HOME") || "/home"
   readonly property string cacheHome: Quickshell.env("XDG_CACHE_HOME") || (homeDir + "/.cache")
@@ -47,8 +48,8 @@ BarWidget {
     directory: Qt.resolvedUrl("i18n")
   }
 
-  implicitWidth: barButton.implicitWidth
-  implicitHeight: barSize
+  implicitWidth: root.verticalLayout ? barSize : barButton.implicitWidth
+  implicitHeight: root.verticalLayout ? barButton.implicitHeight : barSize
 
   function close() { popupOpen = false }
 

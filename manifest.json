@@ -4,6 +4,7 @@
   "name": "Sound Recorder",
   "version": "1.0.0",
   "author": "Richerrail",
+  "license": "MIT",
   "description": "Record the default system audio output to MP3",
   "kinds": ["bar-widget"],
   "entryPoints": { "barWidget": "BarWidget.qml" },

@@ -38,32 +38,17 @@ sudo pacman -S pulseaudio-utils ffmpeg mpv
 
 ## Installation
 
-1. Create the Omarchy plugin directory if needed:
-
-   ```bash
-   mkdir -p ~/.config/omarchy/plugins
-   ```
-
-2. Clone the plugin into that directory:
-
-   ```bash
-   cd ~/.config/omarchy/plugins
-   git clone https://github.com/Richerrail/Omarchy-sound-recorder.git
-   ```
-
-3. Enable the plugin on the right side of the Omarchy bar:
-
-   ```bash
-   omarchy plugin enable default.sound-recorder right
-   ```
-
-The plugin ID is defined by the `id` field in `manifest.json`. Keep the directory name and the manifest ID separate: only the manifest ID is passed to `omarchy plugin enable`.
-
-To enable the widget on the left side instead:
+Install the plugin directly from its public GitHub repository:
 
 ```bash
-omarchy plugin enable default.sound-recorder left
+omarchy plugin add https://github.com/Richerrail/Omarchy-sound-recorder.git --enable --section right
 ```
+
+This clones the repository into `~/.config/omarchy/plugins/default.sound-recorder`, validates it, and enables the widget on the right side of the bar.
+
+To choose a different placement, replace `--section right` with `--section left`, `--section tray`, or another supported bar section.
+
+The plugin ID is defined by the `id` field in `manifest.json`. Installation by URL is the recommended method; `omarchy plugin add` handles the plugin directory and enabled state.
 
 ## Usage
 
@@ -86,19 +71,17 @@ If `XDG_CACHE_HOME` is not set, Omarchy uses `~/.cache/omarchy/sound-recorder/cu
 ## Update
 
 ```bash
-cd ~/.config/omarchy/plugins/Omarchy-sound-recorder
-git pull
+omarchy plugin update default.sound-recorder
 ```
 
-Reload or restart Omarchy after updating the plugin.
+Updating a plugin shows the upstream changes before applying them.
 
 ## Uninstall
 
 Disable the widget and remove the plugin directory:
 
 ```bash
-omarchy plugin disable default.sound-recorder
-rm -rf ~/.config/omarchy/plugins/Omarchy-sound-recorder
+omarchy plugin remove default.sound-recorder
 ```
 
 ## Troubleshooting
