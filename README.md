@@ -68,7 +68,7 @@ $XDG_CACHE_HOME/omarchy/sound-recorder/current-take.*.wav
 
 If `XDG_CACHE_HOME` is not set, Omarchy uses `~/.cache/omarchy/sound-recorder/current-take.*.wav`.
 Recordings stop automatically after two hours to limit disk usage.
-Starting a new capture or completing an MP3 export removes previous temporary WAV files, so the cache retains no old takes.
+Starting a new capture or completing an MP3 export removes only that capture's temporary WAV file. This avoids one widget instance deleting another instance's active or unsaved take.
 
 ## Update
 

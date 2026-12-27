@@ -23,6 +23,7 @@ BarWidget {
   property string statusKey: "ready"
   property string pendingSink: ""
   property string preparationStage: ""
+  property string cleanupTarget: ""
   property string outputPath: ""
   property string uiError: ""
   property string playbackFailure: ""
@@ -66,6 +67,7 @@ BarWidget {
 
   function startRecording() {
     if (recording || recordProc.running || mkdirCacheProc.running || chmodCacheProc.running || mktempProc.running || sinkProc.running) return
+    var previousWavPath = wavPath
     uiError = ""
     hasTake = false
     elapsedSeconds = 0
@@ -73,14 +75,7 @@ BarWidget {
     outputLevel = 0
     statusKey = "preparing"
     preparationStage = "cleanup"
-    cleanupCacheProc.command = [
-      "/usr/bin/bash",
-      "-c",
-      "set -e; d=\"$1\"; [ -d \"$d\" ] || exit 0; [ ! -L \"$d\" ] || exit 2; find \"$d\" -mindepth 1 -maxdepth 1 -type f -name 'current-take.*.wav' -delete; find \"$d\" -mindepth 1 -maxdepth 1 -type l -name 'current-take.*.wav' -delete",
-      "omarchy-sound-recorder",
-      recordingDir
-    ]
-    cleanupCacheProc.running = true
+    cleanupCache("cleanup", previousWavPath)
   }
 
   function stopRecording() {
@@ -92,14 +87,16 @@ BarWidget {
     recordStopKillTimer.running = true
   }
 
-  function cleanupCache(stage) {
+  function cleanupCache(stage, target) {
     preparationStage = stage
+    cleanupTarget = target || ""
     cleanupCacheProc.command = [
       "/usr/bin/bash",
       "-c",
-      "set -e; d=\"$1\"; [ -d \"$d\" ] || exit 0; [ ! -L \"$d\" ] || exit 2; find \"$d\" -mindepth 1 -maxdepth 1 -type f -name 'current-take.*.wav' -delete; find \"$d\" -mindepth 1 -maxdepth 1 -type l -name 'current-take.*.wav' -delete",
+      "set -e; d=\"$1\"; w=\"$2\"; p=\"$d\"; while [ \"$p\" != / ]; do [ ! -L \"$p\" ] || exit 2; p=$(dirname \"$p\"); done; [ -d \"$d\" ] || exit 0; [ ! -L \"$d\" ] || exit 2; if [ -n \"$w\" ]; then case \"$w\" in \"$d\"/current-take.*.wav) ;; *) exit 2;; esac; rm -f -- \"$w\"; fi",
       "omarchy-sound-recorder",
-      recordingDir
+      recordingDir,
+      cleanupTarget
     ]
     cleanupCacheProc.running = true
   }
@@ -530,7 +527,7 @@ BarWidget {
       if (exitCode !== 0 || root.pendingSink === "") {
         root.statusKey = "error"
         root.uiError = "sinkError"
-        root.cleanupCache("cleanupError")
+        root.cleanupCache("cleanupError", root.wavPath)
         return
       }
       recordProc.command = ["/usr/bin/parec", "--device", root.pendingSink + ".monitor", "--format=s16le", "--rate=48000", "--channels=2", "--file-format=wav", root.wavPath]
@@ -559,7 +556,7 @@ BarWidget {
           root.hasTake = false
           root.statusKey = "error"
           root.uiError = "recordingError"
-          root.cleanupCache("cleanupError")
+          root.cleanupCache("cleanupError", root.wavPath)
         }
       }
     }
@@ -604,7 +601,7 @@ BarWidget {
     id: encodeProc
     onExited: function(exitCode) {
       if (exitCode === 0) {
-        root.cleanupCache("cleanupSave")
+        root.cleanupCache("cleanupSave", root.wavPath)
       } else {
         root.saving = false
         root.statusKey = "error"
