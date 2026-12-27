@@ -54,7 +54,7 @@ sudo pacman -S pulseaudio-utils ffmpeg mpv
 3. Enable the plugin on the right side of the Omarchy bar:
 
    ```bash
-   omarchy plugin enable omar0.sound-recorder right
+   omarchy plugin enable default.sound-recorder right
    ```
 
 The plugin ID is defined by the `id` field in `manifest.json`. Keep the directory name and the manifest ID separate: only the manifest ID is passed to `omarchy plugin enable`.
@@ -62,7 +62,7 @@ The plugin ID is defined by the `id` field in `manifest.json`. Keep the director
 To enable the widget on the left side instead:
 
 ```bash
-omarchy plugin enable omar0.sound-recorder left
+omarchy plugin enable default.sound-recorder left
 ```
 
 ## Usage
@@ -97,7 +97,7 @@ Reload or restart Omarchy after updating the plugin.
 Disable the widget and remove the plugin directory:
 
 ```bash
-omarchy plugin disable omar0.sound-recorder
+omarchy plugin disable default.sound-recorder
 rm -rf ~/.config/omarchy/plugins/Omarchy-sound-recorder
 ```
 

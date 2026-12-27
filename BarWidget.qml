@@ -9,7 +9,7 @@ import qs.Ui
 
 BarWidget {
   id: root
-  moduleName: "omar0.sound-recorder"
+  moduleName: "default.sound-recorder"
 
   property bool popupOpen: false
   property bool preferencesOpen: false
@@ -37,7 +37,7 @@ BarWidget {
 
   PersistentProperties {
     id: savedSettings
-    reloadableId: "omar0-sound-recorder"
+    reloadableId: "default-sound-recorder"
     property string outputDirectory: root.defaultOutputDir
     property int mp3Bitrate: 192
   }
